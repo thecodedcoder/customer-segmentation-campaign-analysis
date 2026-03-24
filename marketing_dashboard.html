@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Segmentation & Campaign Analysis — Gbolahan Akande</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #FAFAF7;
+    --surf:    #F0EFE9;
+    --surf2:   #E8E7DF;
+    --coral:   #E8603C;
+    --coral-l: #FDF0EC;
+    --teal:    #2A9D8F;
+    --teal-l:  #EAF6F5;
+    --gold:    #E9C46A;
+    --gold-l:  #FDF8EC;
+    --plum:    #6B4C82;
+    --plum-l:  #F3EFF7;
+    --dark:    #1C1C2E;
+    --mid:     #4A4A6A;
+    --muted:   #8395A7;
+    --border:  #D8D7CF;
+    --white:   #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--dark);
+    font-family: 'Lato', sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--dark);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 52px 60px 48px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 40px;
+  }
+  .header-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--coral);
+    margin-bottom: 16px;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 3.5vw, 44px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+  }
+  header h1 em {
+    font-style: italic;
+    color: var(--coral);
+  }
+  .header-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    max-width: 520px;
+  }
+  .header-meta {
+    text-align: right;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .header-meta strong {
+    display: block;
+    color: var(--white);
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .coral-bar {
+    height: 4px;
+    background: linear-gradient(90deg, var(--coral) 0%, var(--gold) 50%, var(--teal) 100%);
+  }
+
+  /* WRAPPER */
+  .wrapper {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 48px 60px 64px;
+  }
+
+  /* SECTION LABELS */
+  .sec-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--coral);
+    font-weight: 500;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sec-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    margin-bottom: 52px;
+    border: 1px solid var(--border);
+  }
+  .kpi {
+    background: var(--white);
+    padding: 24px 20px 20px;
+    border-top: 3px solid var(--border);
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .kpi:hover { transform: translateY(-2px); }
+  .kpi:nth-child(1) { border-top-color: var(--coral); }
+  .kpi:nth-child(2) { border-top-color: var(--teal); }
+  .kpi:nth-child(3) { border-top-color: var(--gold); }
+  .kpi:nth-child(4) { border-top-color: var(--plum); }
+  .kpi:nth-child(5) { border-top-color: var(--muted); }
+  .kpi-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--dark);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .kpi-lbl {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .span-2 { grid-column: span 2; }
+
+  /* CARD */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 28px;
+  }
+  .card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 4px;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+  .chart-wrap { position: relative; }
+
+  /* FINDING BOXES */
+  .finding {
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-size: 12.5px;
+    color: var(--dark);
+    line-height: 1.6;
+    border-radius: 2px;
+  }
+  .finding.coral { background: var(--coral-l); border-left: 3px solid var(--coral); }
+  .finding.teal  { background: var(--teal-l);  border-left: 3px solid var(--teal); }
+  .finding.gold  { background: var(--gold-l);  border-left: 3px solid var(--gold); }
+  .finding.plum  { background: var(--plum-l);  border-left: 3px solid var(--plum); }
+  .finding b { color: var(--coral); }
+  .finding.teal b { color: var(--teal); }
+  .finding.gold b { color: var(--dark); }
+  .finding.plum b { color: var(--plum); }
+
+  /* SEGMENT TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1.5px solid var(--teal);
+    background: var(--bg);
+  }
+  tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--surf);
+    color: var(--dark);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surf); }
+  .seg-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* RECO CARDS */
+  .reco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .reco {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 20px;
+    border-bottom: 3px solid var(--border);
+  }
+  .reco:nth-child(1) { border-bottom-color: var(--coral); }
+  .reco:nth-child(2) { border-bottom-color: var(--teal); }
+  .reco:nth-child(3) { border-bottom-color: var(--gold); }
+  .reco:nth-child(4) { border-bottom-color: var(--plum); }
+  .reco-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px;
+    color: var(--border);
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .reco h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--dark); }
+  .reco p  { font-size: 12px; color: var(--mid); line-height: 1.6; }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark);
+    padding: 24px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  footer span:first-child { color: var(--white); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kpi { animation: fadeUp 0.5s ease both; }
+  .kpi:nth-child(1) { animation-delay: 0.05s; }
+  .kpi:nth-child(2) { animation-delay: 0.10s; }
+  .kpi:nth-child(3) { animation-delay: 0.15s; }
+  .kpi:nth-child(4) { animation-delay: 0.20s; }
+  .kpi:nth-child(5) { animation-delay: 0.25s; }
+  .card { animation: fadeUp 0.5s ease 0.2s both; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="header-tag">Portfolio Case Study &nbsp;/&nbsp; Marketing Analytics</div>
+      <h1>Customer Segmentation<br><em>&amp; Campaign Analysis</em></h1>
+      <p class="header-desc">RFM segmentation of 3,745 customers across 8 behavioural groups, layered with marketing channel performance analysis to identify where budget should go.</p>
+    </div>
+    <div class="header-meta">
+      <strong>Gbolahan Akande</strong>
+      3,745 Customers<br>
+      UCI Online Retail II<br>
+      Dec 2010 to Dec 2011<br>
+      Python &middot; Pandas &middot; Chart.js
+    </div>
+  </div>
+  <div class="coral-bar"></div>
+</header>
+
+<div class="wrapper">
+
+  <div class="sec-label">Key Performance Indicators</div>
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-val">3,745</div>
+      <div class="kpi-lbl">Customers</div>
+      <div class="kpi-sub">Unique buyers</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">$882K</div>
+      <div class="kpi-lbl">Revenue</div>
+      <div class="kpi-sub">Dec 2010 to Dec 2011</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">$70</div>
+      <div class="kpi-lbl">Avg Order</div>
+      <div class="kpi-sub">Per transaction</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">8</div>
+      <div class="kpi-lbl">Segments</div>
+      <div class="kpi-sub">RFM-based groups</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">5</div>
+      <div class="kpi-lbl">Channels</div>
+      <div class="kpi-sub">Acquisition sources</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Donut + Revenue by Segment -->
+  <div class="sec-label">Customer Segmentation</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <h3>Segment Distribution</h3>
+      <div class="card-sub">8 behavioural groups based on Recency, Frequency, and Monetary scores</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="donutChart"></canvas>
+      </div>
+      <div class="finding teal">
+        <b>Finding:</b> Champions (20.8%) and Dormant (24.6%) are the two largest groups, yet they sit at opposite ends of the value spectrum. This gap defines the core retention challenge.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Revenue by Segment</h3>
+      <div class="card-sub">Where total revenue actually comes from</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="revChart"></canvas>
+      </div>
+      <div class="finding coral">
+        <b>Critical finding:</b> Champions generate 61.3% of revenue despite being only 20.8% of customers. Losing even a small fraction would cost more than losing most other segments combined.
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Full segment table -->
+  <div class="card" style="margin-bottom:24px;">
+    <h3>Full Segment Breakdown</h3>
+    <div class="card-sub">All 8 segments ranked by total revenue contribution</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Segment</th>
+          <th>Customers</th>
+          <th>Avg Recency</th>
+          <th>Avg Orders</th>
+          <th>Avg Spend</th>
+          <th>Total Revenue</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Champions</strong></td>
+          <td>779</td>
+          <td>16 days</td>
+          <td>8.9</td>
+          <td>$694</td>
+          <td><strong>$540,322</strong></td>
+          <td><span class="seg-pill" style="background:#EAF6F5;color:#2A9D8F;">Top Tier</span></td>
+        </tr>
+        <tr>
+          <td><strong>Needs Attention</strong></td>
+          <td>432</td>
+          <td>169 days</td>
+          <td>2.0</td>
+          <td>$312</td>
+          <td><strong>$134,864</strong></td>
+          <td><span class="seg-pill" style="background:#FDF8EC;color:#D4820A;">Watch</span></td>
+        </tr>
+        <tr>
+          <td><strong>Loyal Customers</strong></td>
+          <td>706</td>
+          <td>33 days</td>
+          <td>3.0</td>
+          <td>$135</td>
+          <td><strong>$94,928</strong></td>
+          <td><span class="seg-pill" style="background:#EAF6F5;color:#2A9D8F;">Stable</span></td>
+        </tr>
+        <tr>
+          <td><strong>At Risk</strong></td>
+          <td>169</td>
+          <td>126 days</td>
+          <td>4.2</td>
+          <td>$302</td>
+          <td><strong>$51,022</strong></td>
+          <td><span class="seg-pill" style="background:#FDF0EC;color:#E8603C;">At Risk</span></td>
+        </tr>
+        <tr>
+          <td><strong>Dormant</strong></td>
+          <td>922</td>
+          <td>193 days</td>
+          <td>1.1</td>
+          <td>$34</td>
+          <td><strong>$30,893</strong></td>
+          <td><span class="seg-pill" style="background:#F3EFF7;color:#6B4C82;">Win-Back</span></td>
+        </tr>
+        <tr>
+          <td><strong>Potential Loyalists</strong></td>
+          <td>572</td>
+          <td>38 days</td>
+          <td>1.4</td>
+          <td>$48</td>
+          <td><strong>$27,545</strong></td>
+          <td><span class="seg-pill" style="background:#FDF8EC;color:#D4820A;">Nurture</span></td>
+        </tr>
+        <tr>
+          <td><strong>Lost</strong></td>
+          <td>132</td>
+          <td>272 days</td>
+          <td>1.0</td>
+          <td>$15</td>
+          <td><strong>$1,921</strong></td>
+          <td><span class="seg-pill" style="background:#F5F5F5;color:#8395A7;">Low Priority</span></td>
+        </tr>
+        <tr>
+          <td><strong>New Customers</strong></td>
+          <td>33</td>
+          <td>28 days</td>
+          <td>1.0</td>
+          <td>$15</td>
+          <td><strong>$495</strong></td>
+          <td><span class="seg-pill" style="background:#EAF6F5;color:#2A9D8F;">Onboard</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Row 3: Channel Revenue vs ROI + Channel Mix -->
+  <div class="sec-label">Marketing Channel Performance</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <h3>Channel Revenue vs ROI</h3>
+      <div class="card-sub">Comparing total revenue earned against return on investment per customer</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="channelChart"></canvas>
+      </div>
+      <div class="finding teal">
+        <b>Finding:</b> Email drives the most revenue at $287K. Direct traffic delivers the highest ROI at 25,797% due to near-zero acquisition cost, though volume is limited.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Channel Mix by Segment</h3>
+      <div class="card-sub">Which channels acquire which customer types</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="mixChart"></canvas>
+      </div>
+      <div class="finding gold">
+        <b>Strategic insight:</b> Email dominates Champion acquisition. Paid Social disproportionately brings in Dormant customers, explaining its weaker ROI versus its revenue volume.
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel table -->
+  <div class="card" style="margin-bottom:40px;">
+    <h3>Channel Performance Summary</h3>
+    <div class="card-sub">Cost, revenue, and ROI per acquisition channel</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Channel</th>
+          <th>Customers</th>
+          <th>Revenue</th>
+          <th>Avg Order Value</th>
+          <th>Cost per Customer</th>
+          <th>Avg ROI</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Email</strong></td>
+          <td>1,199</td>
+          <td>$287,133</td>
+          <td>$240</td>
+          <td>$2.50</td>
+          <td style="color:var(--teal);font-weight:700;">9,479%</td>
+        </tr>
+        <tr>
+          <td><strong>Paid Social</strong></td>
+          <td>739</td>
+          <td>$186,923</td>
+          <td>$253</td>
+          <td style="color:var(--coral);">$18.00</td>
+          <td>1,305%</td>
+        </tr>
+        <tr>
+          <td><strong>Referral</strong></td>
+          <td>619</td>
+          <td>$178,385</td>
+          <td>$288</td>
+          <td>$7.50</td>
+          <td>3,742%</td>
+        </tr>
+        <tr>
+          <td><strong>Organic Search</strong></td>
+          <td>827</td>
+          <td>$136,062</td>
+          <td>$165</td>
+          <td>$5.00</td>
+          <td>3,191%</td>
+        </tr>
+        <tr>
+          <td><strong>Direct</strong></td>
+          <td>361</td>
+          <td>$93,486</td>
+          <td>$259</td>
+          <td>$1.00</td>
+          <td style="color:var(--teal);font-weight:700;">25,797%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="sec-label">Strategic Recommendations</div>
+  <div class="reco-grid">
+    <div class="reco">
+      <div class="reco-num">01</div>
+      <h4>Protect Champions at All Costs</h4>
+      <p>Champions are 20.8% of customers but 61.3% of revenue. Build a dedicated loyalty programme, early product access, and personalised email communication specifically for this group.</p>
+    </div>
+    <div class="reco">
+      <div class="reco-num">02</div>
+      <h4>Win Back 922 Dormant Customers</h4>
+      <p>A targeted re-engagement email sequence with a personalised discount could convert 15% of Dormant customers back into active buyers, recovering an estimated $4,600 in revenue.</p>
+    </div>
+    <div class="reco">
+      <div class="reco-num">03</div>
+      <h4>Reduce Paid Social, Invest in Referral</h4>
+      <p>Paid Social costs $18 per acquisition versus $7.50 for Referral, which also delivers the highest average order value at $288. Reallocating 30% of Paid Social budget would improve ROI significantly.</p>
+    </div>
+    <div class="reco">
+      <div class="reco-num">04</div>
+      <h4>Nurture Potential Loyalists Early</h4>
+      <p>572 customers have bought recently but infrequently. A triggered email sequence after their second purchase with a loyalty incentive could move them into the Loyal Customers segment within 90 days.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Customer Segmentation &amp; Campaign Analysis &mdash; Gbolahan Akande</span>
+  <span>UCI Online Retail II &middot; Python &middot; Pandas &middot; Chart.js &middot; Portfolio Case Study</span>
+</footer>
+
+<script>
+Chart.defaults.font.family = "'Lato', sans-serif";
+Chart.defaults.color = '#8395A7';
+Chart.defaults.borderColor = '#E8E7DF';
+
+const CORAL  = '#E8603C';
+const TEAL   = '#2A9D8F';
+const GOLD   = '#E9C46A';
+const PLUM   = '#6B4C82';
+const SLATE  = '#8395A7';
+const ROSE   = '#E07070';
+const AMBER  = '#D4820A';
+const NAVY   = '#1C1C2E';
+
+// Donut
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Champions','Dormant','Loyal Customers','Potential Loyalists','Needs Attention','At Risk','Lost','New Customers'],
+    datasets: [{
+      data: [779, 922, 706, 572, 432, 169, 132, 33],
+      backgroundColor: [CORAL, SLATE+'99', TEAL, GOLD, AMBER, ROSE, '#C8C8C0', PLUM],
+      borderColor: '#FAFAF7',
+      borderWidth: 3,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: {
+      legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 }, padding: 12 } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} customers` } }
+    }
+  }
+});
+
+// Revenue by segment
+new Chart(document.getElementById('revChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Champions','Needs\nAttention','Loyal\nCustomers','At Risk','Dormant','Potential\nLoyalists','Lost','New'],
+    datasets: [{
+      data: [540322, 134864, 94928, 51022, 30893, 27545, 1921, 495],
+      backgroundColor: [CORAL, AMBER, TEAL, ROSE, SLATE+'88', GOLD, '#C8C8C0', PLUM+'88'],
+      borderRadius: 2,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.x.toLocaleString()}` } }
+    },
+    scales: {
+      x: { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }, grid: { display: true } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// Channel Revenue vs ROI
+new Chart(document.getElementById('channelChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Email','Paid Social','Referral','Organic\nSearch','Direct'],
+    datasets: [
+      {
+        label: 'Revenue ($)',
+        data: [287133, 186923, 178385, 136062, 93486],
+        backgroundColor: TEAL + 'CC',
+        borderRadius: 2,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Avg ROI (%)',
+        data: [9479, 1305, 3742, 3191, 25797],
+        backgroundColor: CORAL + 'CC',
+        borderRadius: 2,
+        yAxisID: 'y2'
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
+    scales: {
+      y:  { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }, grid: { display: true } },
+      y2: { position: 'right', ticks: { callback: v => v.toLocaleString() + '%' }, grid: { display: false } },
+      x:  { grid: { display: false } }
+    }
+  }
+});
+
+// Channel mix stacked bar
+new Chart(document.getElementById('mixChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Champions','Loyal\nCustomers','At Risk','Dormant'],
+    datasets: [
+      { label: 'Email',          data: [42,46,35,25], backgroundColor: TEAL },
+      { label: 'Paid Social',    data: [14,10,20,26], backgroundColor: CORAL },
+      { label: 'Organic Search', data: [20,20,21,20], backgroundColor: GOLD },
+      { label: 'Referral',       data: [15,14,15,20], backgroundColor: PLUM + 'BB' },
+      { label: 'Direct',         data: [9, 10,9, 9],  backgroundColor: SLATE + '99' },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { boxWidth: 10, font: { size: 10 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
